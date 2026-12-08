@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wer wird Millionär – Quiz</title>
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+  #stage {
+    position:absolute; width:1366px; height:768px; transform-origin:0 0; overflow:hidden;
+    background:#050a2a url("quiz_background_web.png") center/cover no-repeat;
+    font-family:"Segoe UI", Arial, sans-serif; color:#fff; user-select:none;
+  }
+  #logo { position:absolute; left:50%; top:20px; transform:translateX(-50%); max-height:330px; max-width:700px; }
+  #logo.small { top:14px; max-height:190px; }
+  .screen { position:absolute; inset:0; display:none; }
+  .sprite { position:absolute; left:0; top:0; display:block; }
+  .shadow { text-shadow:0 1px 3px #000; }
+
+  /* ---------- Menü-Buttons (Lozenge) ---------- */
+  .lz { position:absolute; left:0; width:1366px; height:42px; cursor:pointer; }
+  .lz .j-over { display:none; }
+  .lz:hover .j-out { display:none; }
+  .lz:hover .j-over { display:block; }
+  .lz .label {
+    position:absolute; left:483px; width:400px; top:0; height:42px; line-height:42px;
+    text-align:center; font-size:22px; font-weight:600; text-shadow:0 1px 3px #000;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .lz.sel .label { color:#f5a623; }
+  .menu-info { position:absolute; left:0; width:1366px; text-align:center; font-size:20px; color:#cfd6ff; text-shadow:0 1px 2px #000; }
+  .menu-title { position:absolute; left:0; width:1366px; top:212px; text-align:center; font-size:28px; font-weight:700; color:#f5a623; text-shadow:0 1px 3px #000; }
+
+  /* ---------- Spiel ---------- */
+  #question { position:absolute; left:0; top:440px; width:1366px; height:80px; }
+  #questionText {
+    position:absolute; left:194px; right:194px; top:0; height:80px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    font-size:26px; line-height:30px; text-shadow:0 1px 3px #000;
+  }
+  .ans { position:absolute; width:682px; height:44px; cursor:pointer; }
+  .ans .sprite { display:none; }
+  .ans[data-state="active"]   .s-active,
+  .ans[data-state="selected"] .s-selected,
+  .ans[data-state="right"]    .s-right { display:block; }
+  .ans:not(.locked):hover { filter:brightness(1.2); }
+  .ans.locked { cursor:default; }
+  .ans.gone { visibility:hidden; pointer-events:none; }
+  /* Buchstaben sind im Sprite enthalten. Linke Spalte: Ausläufer links; rechte Spalte: Ausläufer rechts */
+  .ans[data-col="0"] .label { left:274px; right:40px; }
+  .ans[data-col="1"] .label { left:98px; right:222px; }
+  .ans .label {
+    position:absolute; top:0; height:44px; line-height:44px;
+    font-size:21px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 2px #000;
+  }
+  .ans.blink .s-right { animation:blink .35s steps(1) 6; }
+  @keyframes blink { 50% { opacity:.25; } }
+
+  #tip {
+    display:none; position:absolute; z-index:20; pointer-events:none; transform:translateX(-50%);
+    max-width:640px; padding:6px 16px; font-size:20px; text-align:center;
+    background:rgba(5,10,60,.95); border:1px solid #8a96ff; border-radius:8px; box-shadow:0 2px 10px #000;
+  }
+  #joker { position:absolute; left:40px; top:40px; width:120px; height:67px; cursor:pointer; }
+  #joker .sprite { display:none; }
+  #joker[data-state="out"]  .j-out,
+  #joker[data-state="over"] .j-over,
+  #joker[data-state="used"] .j-used { display:block; }
+  #joker[data-state="used"] { cursor:default; }
+  #menuBtn {
+    position:absolute; right:30px; top:40px; padding:10px 22px; font-size:20px; cursor:pointer;
+    background:rgba(10,20,110,.85); border:2px solid #8a96ff; border-radius:30px; text-shadow:0 1px 2px #000;
+  }
+  #menuBtn:hover { background:rgba(40,60,180,.95); }
+  #status {
+    position:absolute; left:0; width:1366px; top:690px; text-align:center;
+    font-size:20px; color:#cfd6ff; text-shadow:0 1px 2px #000; letter-spacing:.5px;
+  }
+  #endButtons { display:none; }
+  #error { display:none; position:absolute; inset:0; z-index:50; background:#101540; padding:60px; font-size:22px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="logo" src="quiz_logo.png" alt="Wer wird Millionär">
+
+  <!-- Menü / Fragensatz-Auswahl (wird per JS gefüllt) -->
+  <div id="screenMenu" class="screen"></div>
+
+  <!-- Spiel -->
+  <div id="screenGame" class="screen">
+    <div id="joker" data-state="out" title="50:50-Joker"></div>
+    <div id="menuBtn">☰ Menü</div>
+    <div id="question"><div id="questionText"></div></div>
+    <div id="answers"></div>
+    <div id="endButtons"></div>
+    <div id="status"></div>
+    <div id="tip"></div>
+  </div>
+
+  <div id="error"></div>
+</div>
+
+<script>
+/* =====================================================================
+   FRAGENSÄTZE – hier einfach erweitern / austauschen
+   Jeder Fragensatz: { name, fragen:[ … ] }
+   Jede Frage:
+     frage      : Fragetext
+     antworten  : genau 4 Antworten
+     richtig    : Index der richtigen Antwort (0–3)
+     bleibt     : Index der EINEN falschen Antwort, die beim 50:50-Joker
+                  neben der richtigen übrig bleibt
+   Die Reihenfolge der Antworten wird bei jeder Anzeige zufällig gemischt,
+   deshalb ist es egal, an welcher Stelle die richtige Antwort steht.
+   ===================================================================== */
+const FRAGENSAETZE = [
+  { name:"Hp-Signale", fragen:[
+	  { frage:"KS-Signale gelten",
+		antworten:["für Zug und Rangierfahrten","nur für Rangierfahrten","nur für Zugfahrten","für Sperrfahrten"], richtig:2, bleibt:0 },
+	  { frage:"Hauptsignale mit Vorsignalfunktion, die in einem um mehr als 5% verkürzten Abstand des Bremsweges der Strecke vor dem zugehörigen Signal stehen, zeigen bei Signal Ks 1 mit Zs 3v und bei Signale Ks 2 ein weißes Zusatzlicht ...",
+		antworten:["über dem Signallicht","unter dem Signallicht","rechts über dem Signallicht","recht unter dem Signallicht"], richtig:0, bleibt:1 },
+	  { frage:"Vorsignalwiederholer zeigen bei Ks 1 mit zs 3v und bei Ks 2 ein weißes Zusatzlicht",
+		antworten:["über dem Signallicht","unter dem Signallicht","rechts über dem Signallicht","recht unter dem Signallicht"], richtig:1, bleibt:0 },
+	  { frage:"Signalbedeutung von Ks 1?",
+		antworten:["Fahrt.","Fahrt erwarten.","Fahrt. Fahrt erwarten.","Fahrt mit Höchstgeschwindigkeit."], richtig:0, bleibt:0 },
+	  { frage:"Das Signal Ks 1 blinkt, wenn an dem Vorsignal oder Hauptsignal mit Vorsignalfunktion ... gezeigt wird",
+		antworten:["zusätzlich ein Signal Zs 3v","ein Hp 2","zusätzlich ein Signal Zs 3","ein Zs3v ohne Zs3"], richtig:0, bleibt:2 },
+	  { frage:"Welche Geschwindigkeit erlaubt das an einem Hauptsignal gezeigte Ks 1",
+		antworten:["Die im Fahrplan zugelassene","100 km/h","Immer die am letzten Zs3v gezeigte Geschwindigkeit.","160 km/h"], richtig:0, bleibt:2 },
+	  { frage:"Welchen der folgende Signalbegriffe, kann ein KS-Signal nicht zeigen?",
+		antworten:["Zs 1 - Ersatzsignal","Zs 7 - Vorsichtsignal","Hp 1","Hp 0"], richtig:2, bleibt:2 },
+	  { frage:"Welchen den folgende Signalbegriffe, kann ein KS-Signal zeigen?",
+		antworten:["Hp 1","Hp 2","Sh 1","Sh 0"], richtig:3, bleibt:2 },
+	]},
+  { name:"Ks-Signale", fragen:[
+	  { frage:"KS-Signale gelten",
+		antworten:["für Zug und Rangierfahrten","nur für Rangierfahrten","nur für Zugfahrten","für Sperrfahrten"], richtig:2, bleibt:0 },
+	  { frage:"Hauptsignale mit Vorsignalfunktion, die in einem um mehr als 5% verkürzten Abstand des Bremsweges der Strecke vor dem zugehörigen Signal stehen, zeigen bei Signal Ks 1 mit Zs 3v und bei Signale Ks 2 ein weißes Zusatzlicht ...",
+		antworten:["über dem Signallicht","unter dem Signallicht","rechts über dem Signallicht","recht unter dem Signallicht"], richtig:0, bleibt:1 },
+	  { frage:"Vorsignalwiederholer zeigen bei Ks 1 mit zs 3v und bei Ks 2 ein weißes Zusatzlicht",
+		antworten:["über dem Signallicht","unter dem Signallicht","rechts über dem Signallicht","recht unter dem Signallicht"], richtig:1, bleibt:0 },
+	  { frage:"Signalbedeutung von Ks 1“?",
+		antworten:["Fahrt.","Fahrt erwarten.","Fahrt. Fahrt erwarten.","Fahrt mit Höchstgeschwindigkeit."], richtig:0, bleibt:0 },
+	  { frage:"Das Signal Ks 1 blinkt, wenn an dem Vorsignal oder Hauptsignal mit Vorsignalfunktion ... gezeigt wird",
+		antworten:["zusätzlich ein Signal Zs 3v","ein Hp 2","zusätzlich ein Signal Zs 3","ein Zs3v ohne Zs3"], richtig:0, bleibt:2 },
+	  { frage:"Welche Geschwindigkeit erlaubt das an einem Hauptsignal gezeigte Ks 1",
+		antworten:["Die im Fahrplan zugelassene","100 km/h","Immer die am letzten Zs3v gezeigte Geschwindigkeit.","160 km/h"], richtig:0, bleibt:2 },
+	  { frage:"Welchen der folgende Signalbegriffe, kann ein KS-Signal nicht zeigen?",
+		antworten:["Zs 1 - Ersatzsignal","Zs 7 - Vorsichtsignal","Hp 1","Hp 0"], richtig:2, bleibt:2 },
+	  { frage:"Welchen den folgende Signalbegriffe, kann ein KS-Signal zeigen?",
+		antworten:["Hp 1","Hp 2","Sh 1","Sh 0"], richtig:2, bleibt:0 },
+	]},
+  { name:"Vr-Signale", fragen:[
+	  { frage:"Welches der folgende Signale kündigt ein Vr 0 nicht an?",
+		antworten:["Sh 0","Sh 2","Hp 0 am Lichtsperrsignal","El 6"], richtig: 3, bleibt: 1},
+	  { frage:"Bedeutung des Vr 0",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Halt zeigendes Signal erwarten","Langsamfahrt erwarten"], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 1",
+		antworten:["Fahrt erwarten.","Signal Hp 1 erwarten.","Signal Hp 1, Ks 1 oder Ks 2 erwarten","Fahrt. Fahrt erwarten."], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 2",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Langsamfahrt erwarten.","Hp 2 erwarten."], richtig:2, bleibt:0 }
+	]},
+  { name:"Zs-Signale", fragen:[
+	  { frage:"Welches der folgenden Zs Signale kann nicht alleinstehend gezeigt werden?",
+		antworten:["Zs 2 und Zs 2v","Zs 3 und Zs 3v","Zs 6","Zs 13"], richtig: 3, bleibt: 1},
+	  { frage:"Zs 1 - Ersatzsignal: Am ... ohne schriftlichen Befehl vorbeifahren",
+		antworten:["gestörten oder halt zeigenden Hauptsignal","Signal Hp 0 oder gestörten Lichthauptisignal","am gestörten oder Halt zeigenden Lichthauptsignal","Signal Hp0 am Lichthauptisignal"], richtig: 1, bleibt: 2},
+	  { frage:"Zs 2 - ",
+		antworten:["Richtungssignal","Weganzeiger","Fahrtanzeiger","Richtungsanzeiger"], richtig: 3, bleibt: 3},
+	  { frage:"Zs 2 - ",
+		antworten:["Richtungssignal","Richtungsanzeiger","Richtungstafel","Richtungsscheibe"], richtig: 1, bleibt: 2},
+	  { frage:"Zs 2 - Richtungsanzeiger: ... in die angezeigte Richtung",
+		antworten:["Die Fahrstraße führt","Der Fahrweg führt","Die Fahrtstraße verläuft","Der Faherweg verläuft"], richtig: 0, bleibt: 0},
+	  { frage:"Zs 3 - ",
+		antworten:["Geschwindigkeitsanzeiger","Beschränkungsanzeiger","Weichenbereichanzeiger","Weichenbereichsignal"], richtig: 0, bleibt: 1},
+	  { frage:"Zs 3 - ",
+		antworten:["Geschwindigkeitsanzeiger","Geschwindigkeitssignal","Langsamfahranzeiger","Langsamfahrsignal"], richtig: 0, bleibt: 1},
+	  { frage:"Zs 3v - ",
+		antworten:["Geschwindigkeitsankündeanzeiger","Geschwindigkeitsankündigungssignal","Langsamfahrankündesignal","Geschwindigkeitsvoranzeiger"], richtig: 3, bleibt: 2},
+	  { frage:"Zs 6 -",
+		antworten:["Gegenfahrtanzeiger","Gegengleisfahrtanzeiger","Gegenanzeiger","Gegengleisanzeiger"], richtig: 3, bleibt: 1},
+	  { frage:"Zs 3v - [...]:",
+		antworten:["Es folgt ein anschließender Weichenbereich, indem die durch den Geschwindigkeitsanzeiger signalisierte Geschwindigkeit nicht überschritten werden darf.","Geschwindigkeitsanzeiger (Zs3) erwarten","Es folgt eine Geschwindigkeitsbeschränkung","Signal Zs 3 erwarten"], richtig: 1, bleibt: 1},
+	  { frage:"Zs 3v - [...]:",
+		antworten:["Signal Zs 3 - Geschwindigkeitsanzeiger","Signal Zs 3 erwarten","„Geschwindigkeitsanzeiger“ erwarten.","Geschwindigkeitsanzeiger (Zs3) erwarten."], richtig: 3, bleibt: 1},
+	  { frage:"Zs 7 - ?:",
+		antworten:["Vorsichtsignal","Warnungsanzeiger","Langsamfahranzeiger","Sichtanzeiger"], richtig: 0, bleibt: 1},
+	  { frage:"Zs 7 - Vorsichtsignal: Am ...signal ohne schriftlichen Befehl vorbeifahren! [...]",
+		antworten:["gestörten oder halt zeigenden Haupt","Signal Hp 0 oder gestörten Lichthaupt","am gestörten Haupt oder Halt zeigenden Lichthaupt","Am halt zeigenden oder gestörten Lichthaupt"], richtig: 1, bleibt: 1},
+	  { frage:"Zs 7 - Vorsichtsignal: [...]signal ohne schriftlichen Befehl vorbeifahren! ...",
+		antworten:["Weiterfahrt mit 40km/h.","Langsamfahrt.","Weiterfaht mir Schrittgeschwindigkeit.","Weiterfahrt auf Sicht."], richtig: 3, bleibt: 1},
+	  { frage:"Zs 8 - Vorsichtsignal: ...signal vorbeifahren, der Fahrweg [...]",
+		antworten:["Halt zeigenden oder gestörten Haupt","Signal Hp 0 oder gestörten Lichthaupt","am gestörten Haupt oder Halt zeigenden Lichthaupt","Am halt zeigenden oder gestörten Lichthaupt"], richtig: 0, bleibt: 1},
+	  { frage:"Zs 10 - Endesignal",
+		antworten:["Ende des anschließenden Weichenbereichs.","Fahrt mit Höchstgeschwindigkeit.","Ende der Geschwindigkeitsbeschränkung.","Fahrt."], richtig: 2, bleibt: 1},
+	  { frage:"Zs 12 - M-Tafel: Am ... Signal auf [...] vorbeifahren.",
+		antworten:["Halt zeigenden oder gestörten Haupt","Signal Hp 0 oder gestörten Lichthaupt","am gestörten Haupt oder Halt zeigenden Lichthaupt","Am halt zeigenden oder gestörten Lichthaupt"], richtig: 0, bleibt: 1},
+	  { frage:"Zs 12 - M-Tafel: Am [...] auf ... Auftrag vorbeifahren.",
+		antworten:["mündlichen oder fernmündlichen","mündlichen oder weitmündlichen", "schriftlichen","mündlichen"], richtig: 0, bleibt: 1},
+	  { frage:"Die Langbezeichnung von Zs 13 lautet ...",
+		antworten:["Verkürzungsanzeiger","Frühalt- und Prellbockanzeiger","Stumpfgleis- und Frühhaltanzeige","Gleisend- und Stumpfgleisanzeiger"], richtig: 2, bleibt: 1},
+	  { frage:"Zs - 13: ... Stumpfgleis oder [...] Gleis mit verkürztem Einfahrweg",
+		antworten:["Erwarten eines","Ankündigung eines","Fahrt in ein","Anfang eines"], richtig: 2, bleibt: 1},
+	]}/*,
+	
+	
+	
+	
+  { name:"Vr-Signale", fragen:[
+	  { frage:"Welches der folgende Signale kündigt ein Vr 0 nicht an?",
+		antworten:["Sh 0","Sh 2","Hp 0 am Lichtsperrsignal","El 6"], richtig: 3, bleibt: 1},
+	  { frage:"Bedeutung des Vr 0",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Halt zeigendes Signal erwarten","Langsamfahrt erwarten"], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 1",
+		antworten:["Fahrt erwarten.","Signal Hp 1 erwarten.","Signal Hp 1, Ks 1 oder Ks 2 erwarten","Fahrt. Fahrt erwarten."], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 2",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Langsamfahrt erwarten.","Hp 2 erwarten."], richtig:2, bleibt:0 }
+	]},
+  { name:"Vr-Signale", fragen:[
+	  { frage:"Welches der folgende Signale kündigt ein Vr 0 nicht an?",
+		antworten:["Sh 0","Sh 2","Hp 0 am Lichtsperrsignal","El 6"], richtig: 3, bleibt: 1},
+	  { frage:"Bedeutung des Vr 0",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Halt zeigendes Signal erwarten","Langsamfahrt erwarten"], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 1",
+		antworten:["Fahrt erwarten.","Signal Hp 1 erwarten.","Signal Hp 1, Ks 1 oder Ks 2 erwarten","Fahrt. Fahrt erwarten."], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 2",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Langsamfahrt erwarten.","Hp 2 erwarten."], richtig:2, bleibt:0 }
+	]},
+  { name:"Vr-Signale", fragen:[
+	  { frage:"Welches der folgende Signale kündigt ein Vr 0 nicht an?",
+		antworten:["Sh 0","Sh 2","Hp 0 am Lichtsperrsignal","El 6"], richtig: 3, bleibt: 1},
+	  { frage:"Bedeutung des Vr 0",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Halt zeigendes Signal erwarten","Langsamfahrt erwarten"], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 1",
+		antworten:["Fahrt erwarten.","Signal Hp 1 erwarten.","Signal Hp 1, Ks 1 oder Ks 2 erwarten","Fahrt. Fahrt erwarten."], richtig:0, bleibt: 1 },
+	  { frage:"Bedeutung des Vr 2",
+		antworten:["Halt erwarten.","Signal Hp 0 erwarten.","Langsamfahrt erwarten.","Hp 2 erwarten."], richtig:2, bleibt:0 }
+	]}*/
+];
+
+/* =====================================================================
+   Sprite-Daten (aus der json)
+   a = Atlas, x,y,w,h = frame, r = rotated, ox,oy = spriteSourceSize-Offset, sw,sh = sourceSize
+   ===================================================================== */
+const S = {
+  answer_a_active:   {a:0,x:1077,y:703, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_a_right:    {a:0,x:1123,y:703, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_a_selected: {a:0,x:1169,y:703, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_b_active:   {a:0,x:1364,y:213, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_b_right:    {a:0,x:1410,y:213, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_b_selected: {a:0,x:1456,y:213, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_c_active:   {a:0,x:1940,y:233, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_c_right:    {a:0,x:1986,y:95,  w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_c_selected: {a:0,x:1986,y:779, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_d_active:   {a:0,x:1524,y:1093,w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_d_right:    {a:0,x:1573,y:917, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  answer_d_selected: {a:0,x:1619,y:917, w:682,h:44,r:1,ox:0,oy:0,sw:682,sh:44},
+  question_bg:       {a:0,x:1,   y:306, w:1366,h:80,r:1,ox:0,oy:0,sw:1366,sh:80},
+  lozenge_out:       {a:0,x:83,  y:306, w:1366,h:42,r:1,ox:0,oy:0,sw:1366,sh:42},
+  lozenge_over:      {a:0,x:127, y:306, w:1366,h:42,r:1,ox:0,oy:0,sw:1366,sh:42},
+  fifty_out:         {a:1,x:909, y:431, w:108,h:67,r:0,ox:6,oy:0,sw:120,sh:67},
+  fifty_over:        {a:1,x:1175,y:261, w:108,h:67,r:0,ox:7,oy:0,sw:120,sh:67},
+  fifty_used:        {a:0,x:1406,y:1615,w:110,h:67,r:1,ox:6,oy:0,sw:120,sh:67}
+};
+
+const atlases = [];
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(src); i.src = src; });
+
+/*async function loadEncImg(url){
+  const pw = new URLSearchParams(location.hash.slice(1)).get('passwort');
+  if (!pw) throw new Error('Kein Passwort in der URL');
+
+  const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const salt = data.slice(0, 16);
+  const iv   = data.slice(16, 28);
+  const ct   = data.slice(28);
+
+  const baseKey = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
+    baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return loadImg(URL.createObjectURL(new Blob([plain], { type: 'image/png' })));
+}*/
+
+async function decryptToUrl(url){
+  const pw = new URLSearchParams(location.hash.slice(1)).get('passwort');
+  if (!pw) throw new Error('Kein Passwort in der URL');
+
+  const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const salt = data.slice(0, 16), iv = data.slice(16, 28), ct = data.slice(28);
+
+  const baseKey = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
+    baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return URL.createObjectURL(new Blob([plain], { type: 'image/png' }));
+}
+
+const loadEncImg = async url => loadImg(await decryptToUrl(url));
+
+async function applyPrivateAssets(){
+  try {
+    const [logoUrl, bgUrl] = await Promise.all([
+      decryptToUrl('logo.enc'),
+      decryptToUrl('background.enc')
+    ]);
+    $('logo').src = logoUrl;
+    document.body.style.background =
+      `#050a2a url("${bgUrl}") center/cover no-repeat`;
+  } catch (e) {
+    console.error(e); // ohne Passwort bleiben einfach die public-Bilder
+  }
+}
+
+function sprite(name, cls){
+  const f = S[name], img = atlases[f.a];
+  const c = document.createElement('canvas');
+  c.width = f.sw; c.height = f.sh; c.className = 'sprite ' + (cls || '');
+  const g = c.getContext('2d');
+  if (!f.r) {
+    g.drawImage(img, f.x, f.y, f.w, f.h, f.ox, f.oy, f.w, f.h);
+  } else {
+    // im Atlas um 90° im Uhrzeigersinn gedreht -> zurückdrehen
+    g.translate(f.ox, f.oy);
+    g.transform(0, -1, 1, 0, 0, f.h);
+    g.drawImage(img, f.x, f.y, f.h, f.w, 0, 0, f.h, f.w);
+  }
+  return c;
+}
+
+/* ---------- Helfer ---------- */
+const $ = id => document.getElementById(id);
+function shuffle(arr){ for (let i = arr.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]]; } return arr; }
+
+/* ---------- Einstellungen (werden im Browser gemerkt) ---------- */
+const settings = { set:0, mix:true };
+try {
+  const s = parseInt(localStorage.getItem('quiz_set'), 10);
+  if (s >= 0 && s < FRAGENSAETZE.length) settings.set = s;
+  settings.mix = localStorage.getItem('quiz_mix') !== '1';
+} catch(e) {}
+function saveSettings(){
+  try { localStorage.setItem('quiz_set', settings.set); localStorage.setItem('quiz_mix', settings.mix ? '1' : '0'); } catch(e) {}
+}
+
+/* ---------- Layout ---------- */
+function fitStage(){
+  const s = Math.min(innerWidth/1366, innerHeight/768), st = $('stage');
+  st.style.transform = `scale(${s})`;
+  st.style.left = ((innerWidth - 1366*s)/2) + 'px';
+  st.style.top  = ((innerHeight - 768*s)/2) + 'px';
+}
+addEventListener('resize', fitStage);
+
+function lozenge(text, top, onClick, selected){
+  const el = document.createElement('div');
+  el.className = 'lz' + (selected ? ' sel' : '');
+  el.style.top = top + 'px';
+  el.append(sprite('lozenge_out','j-out'), sprite('lozenge_over','j-over'));
+  const l = document.createElement('div'); l.className = 'label'; l.textContent = text; el.append(l);
+  el.addEventListener('click', onClick);
+  return el;
+}
+function textDiv(cls, top, text){
+  const d = document.createElement('div'); d.className = cls; d.style.top = top + 'px'; d.textContent = text; return d;
+}
+
+/* ---------- Bildschirme ---------- */
+let runId = 0;   // macht laufende Timer ungültig, wenn man das Spiel verlässt
+function showScreen(name){
+  $('screenMenu').style.display = name === 'game' ? 'none' : 'block';
+  $('screenGame').style.display = name === 'game' ? 'block' : 'none';
+}
+
+function renderMenu(){
+  runId++;
+  showScreen('menu');
+  $('logo').classList.remove('small');
+  const m = $('screenMenu'); m.innerHTML = '';
+  const set = FRAGENSAETZE[settings.set];
+  m.append(
+    lozenge('Spiel starten', 400, startGame),
+    lozenge('Fragensatz wählen', 470, renderSets),
+    lozenge('Fragen mischen: ' + (settings.mix ? 'AN' : 'AUS'), 540, () => { settings.mix = !settings.mix; saveSettings(); renderMenu(); }),
+    textDiv('menu-info', 625, `Fragensatz: ${set.name} (${set.fragen.length} Fragen)`),
+    textDiv('menu-info', 655, `Fragenreihenfolge: ${settings.mix ? 'zufällig' : 'wie im Fragensatz'} · Antworten immer gemischt`)
+  );
+}
+
+function renderSets(){
+  showScreen('menu');
+  $('logo').classList.add('small');
+  const m = $('screenMenu'); m.innerHTML = '';
+  m.append(textDiv('menu-title', 212, 'Fragensatz wählen'));
+
+  // Styles einmalig einfügen
+  if (!document.getElementById('setListStyle')) {
+    const st = document.createElement('style');
+    st.id = 'setListStyle';
+    st.textContent = `
+      .set-list{
+        --ft:0px; --fb:0px;
+        -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
+                mask-image:linear-gradient(to bottom, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
+        scrollbar-width:thin;                              /* Firefox */
+        scrollbar-color:#5b6fe0 rgba(10,20,90,.45);        /* Firefox: Daumen / Spur */
+      }
+      .set-list::-webkit-scrollbar{ width:12px; }
+      .set-list::-webkit-scrollbar-track{
+        background:rgba(10,20,90,.45);
+        border-radius:6px;
+        box-shadow:inset 0 0 4px rgba(0,0,40,.6);
+      }
+      .set-list::-webkit-scrollbar-thumb{
+        background:linear-gradient(to right, #3d4fc4, #8fa2ff 50%, #3d4fc4);
+        border:1px solid #b9c4ff;
+        border-radius:6px;
+      }
+      .set-list::-webkit-scrollbar-thumb:hover{
+        background:linear-gradient(to right, #4d60d8, #a9b8ff 50%, #4d60d8);
+      }
+    `;
+    document.head.append(st);
+  }
+
+  const ROW = 56;
+  const START = 275;
+  const MAX_H = 56 * 6;
+  const FADE = 40;                                   // Höhe der Fade-outs in px
+  const listH = Math.min(FRAGENSAETZE.length * ROW, MAX_H);
+
+  const list = document.createElement('div');
+  list.className = 'set-list';
+  list.style.cssText = `
+    position:absolute; left:0; right:0; top:${START}px;
+    height:${listH}px;
+    overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+  `;
+
+  FRAGENSAETZE.forEach((s, i) => {
+    const sel = i === settings.set;
+    list.append(lozenge((sel ? '✓ ' : '') + s.name, i * ROW, () => {
+      settings.set = i; saveSettings(); renderMenu();
+    }, sel));
+  });
+
+  const spacer = document.createElement('div');
+  spacer.style.cssText = `position:absolute; top:0; left:0; width:1px; height:${FRAGENSAETZE.length * ROW}px; pointer-events:none;`;
+  list.append(spacer);
+
+  // Fade oben/unten nur dort, wo noch Inhalt versteckt ist
+  const updateFade = () => {
+    const atTop = list.scrollTop <= 2;
+    const atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+    list.style.setProperty('--ft', atTop ? '0px' : FADE + 'px');
+    list.style.setProperty('--fb', atBottom ? '0px' : FADE + 'px');
+  };
+  list.addEventListener('scroll', updateFade, { passive: true });
+
+  m.append(list);
+  updateFade();
+
+  m.append(lozenge('Zurück', START + listH + 14, renderMenu));
+}
+
+/* ---------- Spiel ---------- */
+const LETTERS = ['A','B','C','D'];
+let ansEls = [], fragen, idx, score, locked, jokerUsed, cur;
+
+function buildGameUI(){
+  $('question').prepend(sprite('question_bg'));
+
+  LETTERS.forEach((L, i) => {
+    const el = document.createElement('div');
+    el.className = 'ans'; el.dataset.state = 'active'; el.dataset.col = i % 2;
+    el.style.left = (i % 2 ? 684 : 0) + 'px';
+    el.style.top  = (548 + Math.floor(i/2) * 58) + 'px';
+    const key = L.toLowerCase();
+    el.append(sprite(`answer_${key}_active`, 's-active'), sprite(`answer_${key}_selected`, 's-selected'), sprite(`answer_${key}_right`, 's-right'));
+    const lab = document.createElement('div'); lab.className = 'label'; el.append(lab);
+    el.addEventListener('click', () => pick(i));
+    el.addEventListener('mouseenter', () => showTip(i));
+    el.addEventListener('mouseleave', hideTip);
+    $('answers').append(el); ansEls.push(el);
+  });
+
+  const j = $('joker');
+  j.append(sprite('fifty_out','j-out'), sprite('fifty_over','j-over'), sprite('fifty_used','j-used'));
+  j.addEventListener('mouseenter', () => { if (j.dataset.state === 'out') j.dataset.state = 'over'; });
+  j.addEventListener('mouseleave', () => { if (j.dataset.state === 'over') j.dataset.state = 'out'; });
+  j.addEventListener('click', useJoker);
+
+  $('menuBtn').addEventListener('click', renderMenu);
+
+  $('endButtons').append(lozenge('Nochmal spielen', 570, startGame), lozenge('Zum Menü', 630, renderMenu));
+}
+
+/* Tooltip mit dem vollständigen Antworttext */
+function showTip(i){
+  const el = ansEls[i];
+  if (el.classList.contains('gone')) return;
+  const tip = $('tip');
+  tip.textContent = cur.texts[i];
+  tip.style.left = (i % 2 ? 925 : 428) + 'px';
+  tip.style.top  = (i < 2 ? 548 - 46 : 606 + 44 + 8) + 'px';
+  tip.style.display = 'block';
+}
+function hideTip(){ $('tip').style.display = 'none'; }
+
+function startGame(){
+  runId++;
+  fragen = FRAGENSAETZE[settings.set].fragen.slice();
+  if (settings.mix) shuffle(fragen);
+  idx = 0; score = 0; jokerUsed = false;
+  $('joker').dataset.state = 'out';
+  $('joker').style.display = 'block';
+  $('menuBtn').style.display = 'block';
+  $('endButtons').style.display = 'none';
+  $('logo').classList.remove('small');
+  showScreen('game');
+  showQuestion();
+}
+
+function showQuestion(){
+  const q = fragen[idx];
+  // Antworten immer zufällig anordnen und Indizes für richtig/bleibt mitführen
+  const perm = shuffle([0,1,2,3]);
+  cur = {
+    texts:   perm.map(p => q.antworten[p]),
+    richtig: perm.indexOf(q.richtig),
+    bleibt:  perm.indexOf(q.bleibt)
+  };
+  locked = false;
+  hideTip();
+  $('questionText').textContent = q.frage;
+  ansEls.forEach((el, i) => {
+    el.dataset.state = 'active';
+    el.className = 'ans';
+    el.style.display = 'block';
+    el.querySelector('.label').textContent = cur.texts[i];
+  });
+  $('status').textContent = `Frage ${idx+1} von ${fragen.length}`;
+}
+
+function useJoker(){
+  if (locked || jokerUsed) return;
+  jokerUsed = true;
+  $('joker').dataset.state = 'used';
+  ansEls.forEach((el, i) => { if (i !== cur.richtig && i !== cur.bleibt) el.classList.add('gone'); });
+  hideTip();
+}
+
+function pick(i){
+  if (locked || ansEls[i].classList.contains('gone')) return;
+  locked = true;
+  const id = runId;
+  ansEls.forEach(el => el.classList.add('locked'));
+  ansEls[i].dataset.state = 'selected';
+  setTimeout(() => {
+    if (id !== runId) return;
+    ansEls[cur.richtig].dataset.state = 'right';
+    ansEls[cur.richtig].classList.add('blink');
+    if (i === cur.richtig) score++;
+  }, 1500);
+  setTimeout(() => {
+    if (id !== runId) return;
+    idx++;
+    idx < fragen.length ? showQuestion() : showEnd();
+  }, 4000);
+}
+
+function showEnd(){
+  hideTip();
+  ansEls.forEach(el => el.style.display = 'none');
+  $('joker').style.display = 'none';
+  $('menuBtn').style.display = 'none';
+  $('questionText').textContent = `Geschafft! ${score} von ${fragen.length} Fragen richtig beantwortet.`;
+  $('status').textContent = '';
+  $('endButtons').style.display = 'block';
+}
+
+/* ---------- Start ---------- */
+fitStage();
+applyPrivateAssets();
+async function loadAtlases(){
+  return await Promise.all([loadEncImg('image-0.enc'), loadEncImg('image-1.enc')]);
+}
+
+loadAtlases()
+  .then(imgs => { atlases.push(...imgs); buildGameUI(); renderMenu(); })
+  .catch(src => {
+    const e = $('error'); e.style.display = 'block';
+    e.innerHTML = "Du hast leider das falsche Passwort eingegeben, oder es ist ein anderer Fehler aufgetreten. Bitte frag Ivan K. nach dem Passwort oder korrekten Link oder spiele das öffentliche Verfügbare K.I. generierte Quiz (mit den gleichen Fragen).";
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signalbuch-Online</title>
+<!-- Platzhalter: jedes img-src durch den eigenen Bildpfad ersetzen, jeder href zeigt vorerst auf InEntwicklung.html -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Public+Sans:wght@400;500&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #eef1f3; --alt: #dfe5e9; --mid: #8d9aa5; --ink: #0f1b25; --muted: #4b5a66; --night: #0b141c;
+  --rot: #d7263d; --gruen: #1fa971; --gelb: #f2b01e; --schwarz: #0a0a0a; --weiss: #fff; --orange: #f26b1d; --blau: #1f5fbf; --grau: #5b6b78;
+  --head: "Roboto", "Segoe UI", system-ui, sans-serif;
+  --body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --nav: clamp(10rem, 17vw, 15rem);
+  --g-bg: linear-gradient(180deg, #f4f7f9, #e6ecf0); --g-alt: linear-gradient(160deg, #e4eaee, #ced9e0); --g-mid: linear-gradient(160deg, #9fabb5, #6d7f8c); --g-night: linear-gradient(145deg, #0e2030, #0b141c 55%, #0f2a24);
+  box-sizing: border-box;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121c25; --alt: #17232e; --mid: #34454f; --g-bg: linear-gradient(180deg, #14202a, #0e1820); --g-alt: linear-gradient(160deg, #1b2a36, #131f28); --g-mid: linear-gradient(160deg, #3d515d, #293944); --ink: #e8edf0; --muted: #9aa9b5; } }
+:root[data-theme="dark"] { --bg: #121c25; --alt: #17232e; --mid: #34454f; --g-bg: linear-gradient(180deg, #14202a, #0e1820); --g-alt: linear-gradient(160deg, #1b2a36, #131f28); --g-mid: linear-gradient(160deg, #3d515d, #293944); --ink: #e8edf0; --muted: #9aa9b5; }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; background: var(--g-bg); color: var(--ink); font: 400 1.0625rem/1.65 var(--body); }
+[data-g="hp"] { --f: var(--rot), var(--gruen), var(--gelb), var(--rot); }
+[data-g="ks"] { --f: var(--rot), var(--gruen), var(--gelb), var(--rot); }
+[data-g="hl"] { --f: var(--rot), var(--gruen), var(--gelb), var(--rot); }
+[data-g="sv"] { --f: var(--gruen), var(--gelb), var(--gruen); }
+[data-g="vr"] { --f: var(--gruen), var(--gelb), var(--gruen); }
+[data-g="zs"] { --f: var(--schwarz), var(--weiss), var(--gelb), var(--rot), var(--schwarz); }
+[data-g="ts"] { --f: var(--schwarz), var(--weiss), var(--schwarz); }
+[data-g="lf"] { --f: var(--schwarz), var(--gelb), var(--weiss), var(--schwarz); }
+[data-g="sh"] { --f: var(--schwarz), var(--weiss), var(--rot), var(--schwarz); }
+[data-g="ra"] { --f: var(--schwarz), var(--weiss), var(--orange), var(--rot), var(--blau), var(--schwarz); }
+[data-g="wn"] { --f: var(--schwarz), var(--weiss), var(--schwarz); }
+[data-g="zp"] { --f: var(--weiss), var(--gruen), var(--weiss); }
+[data-g="el"] { --f: var(--blau), var(--weiss), var(--blau); }
+[data-g="zg"] { --f: var(--rot), var(--weiss), var(--rot); }
+[data-g="fz"] { --f: var(--weiss), var(--gelb), var(--weiss); }
+[data-g="ro"] { --f: var(--schwarz), var(--schwarz); }
+[data-g="ne"] { --f: var(--schwarz), var(--weiss), var(--gelb), var(--orange), var(--schwarz); }
+[data-g="bue"] { --f: var(--schwarz), var(--weiss), var(--orange), var(--schwarz); }
+[data-g="orientierung"] { --f: var(--grau), var(--grau); }
+[data-g="hebel"] { --f: var(--grau), var(--grau); }
+[data-g="ezmg"] { --f: var(--grau), var(--grau); }
+[data-g="sk"] { --f: var(--grau), var(--grau); }
+
+/* Scrollleisten */
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--gruen), #2a7fa8); border: 3px solid transparent; background-clip: padding-box; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #3dd596, #3b9fd0); background-clip: padding-box; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #3b8f9c transparent; } }
+
+/* Navigation links */
+nav { position: fixed; inset: 0 auto 0 0; width: var(--nav); display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding: calc(1rem + env(safe-area-inset-top, 0px)) 0 calc(1rem + env(safe-area-inset-bottom, 0px)); background: radial-gradient(120% 35% at 0 100%, rgb(31 169 113 / .22), transparent), radial-gradient(100% 30% at 100% 0, rgb(31 95 191 / .28), transparent), linear-gradient(175deg, #10222f, #0b141c 60%); z-index: 5; }
+nav a { position: relative; padding: .5rem 1rem .5rem 1.4rem; color: #9fb2c0; text-decoration: none; font-weight: 500; font-size: .95rem; transition: color .25s, padding .25s; }
+nav a::before { content: ""; position: absolute; left: 0; top: 50%; width: 0; height: 2px; background: linear-gradient(90deg, var(--gruen), var(--gelb)); transition: width .25s; }
+nav a:hover, nav a:focus-visible { padding-left: 2.1rem; color: #fff; }
+nav a:hover::before, nav a:focus-visible::before { width: 1.2rem; }
+nav a:first-child { font: 800 1.2rem var(--head); padding-block: .9rem; margin-bottom: .5rem; background: linear-gradient(90deg, #fff, var(--gelb)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+a:focus-visible { outline: 3px solid var(--gelb); outline-offset: -3px; }
+
+main { margin-left: var(--nav); }
+section { padding: clamp(3rem, 8vw, 6.5rem) clamp(1.25rem, 5vw, 5rem); }
+section:nth-of-type(even) { background: var(--g-alt); }
+section > * { max-width: 80rem; margin-inline: auto; }
+h1, h2, h3 { font-family: var(--head); line-height: 1.05; margin: 0 0 1.5rem; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-weight: 800; font-size: clamp(2.8rem, 8vw, 6.5rem); }
+h2 { font-weight: 800; font-size: clamp(1.9rem, 4vw, 3rem); }
+h3 { font-weight: 500; font-size: 1.35rem; margin: 0; }
+
+/* Startbild */
+section:first-of-type { position: relative; isolation: isolate; min-height: 70vh; display: flex; align-items: flex-end; color: #fff; }
+section:first-of-type img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; z-index: -2; }
+section:first-of-type::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(11 20 28 / .8), transparent 60%); }
+section:first-of-type h1 { margin: 0; max-width: none; margin-inline: 0; }
+
+/* Signalgruppen */
+#signale { background: var(--g-mid); }
+ul { list-style: none; padding: 0; margin: 0 auto; display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+ul a { position: relative; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; aspect-ratio: 4 / 3; padding: 1.1rem; border-radius: 14px; color: #fff; text-decoration: none;
+  border: 7px solid transparent; background: linear-gradient(135deg, #2c4a5e, #12202b) padding-box, conic-gradient(var(--f, var(--grau), var(--grau))) border-box; transition: transform .3s, box-shadow .3s; }
+ul a img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; transition: transform .6s cubic-bezier(.2,.7,.2,1), filter .4s; }
+ul a::after { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(to top, rgb(8 14 20 / .85), transparent 65%); opacity: 0; transition: opacity .4s; }
+ul a::before { content: ""; position: absolute; inset: auto 0 0 0; height: 58%; z-index: -1; background: linear-gradient(20deg, rgb(8 14 20 / .94), rgb(8 14 20 / .55)); clip-path: polygon(0 32%, 100% 0, 100% 100%, 0 100%); transition: transform .5s cubic-bezier(.2,.7,.2,1), opacity .35s; }
+ul a h3 { max-width: 84%; transform-origin: 0 100%; transition: transform .5s cubic-bezier(.2,.7,.2,1), text-shadow .3s; }
+ul a:hover, ul a:focus-visible { transform: translateY(-6px); box-shadow: 0 1.2rem 1.8rem -1rem rgb(0 0 0 / .6); }
+ul a:hover img, ul a:focus-visible img { transform: scale(1.1); filter: saturate(1.3) brightness(1.08); }
+ul a:hover::before, ul a:focus-visible::before { transform: translateX(-100%); opacity: 0; }
+ul a:hover::after, ul a:focus-visible::after { opacity: 1; }
+ul a:hover h3, ul a:focus-visible h3 { transform: scale(1.18); text-shadow: 0 2px 14px rgb(0 0 0 / .7); }
+#grundlagen > p { width: min(100%, 44rem); margin: 0 auto 2.5rem max(0px, calc((100% - 80rem) / 2)); color: var(--muted); }
+#sonstige ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+
+/* Hinweis */
+#hinweis { background: var(--g-night); color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+#hinweis > * { max-width: none; margin: 0; }
+#hinweis img { grid-row: 1 / span 3; grid-column: 2; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; transition: transform .5s, filter .4s; }
+#hinweis img:hover { transform: scale(1.03); filter: saturate(1.3); }
+#hinweis > :not(img) { grid-column: 1; }
+#hinweis h2 { margin: 0; }
+#hinweis p { color: #b4c2cc; max-width: 36rem; }
+#hinweis a { justify-self: start; padding: .8rem 1.6rem; border-radius: 99px; background: linear-gradient(135deg, #2fd08f, #1a8f9c); color: #04150e; font-weight: 500; text-decoration: none; transition: transform .2s, background .2s; }
+#hinweis a:hover { background: linear-gradient(135deg, #5ae6a8, #27b0b8); transform: translateY(-2px); }
+@media (max-width: 52rem) { #hinweis { grid-template-columns: 1fr; } #hinweis img { grid-row: auto; grid-column: 1; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav>
+    <a href="InEntwicklung.html">Startseite</a>
+    <a href="InEntwicklung.html">Allgemeines</a>
+    <a href="InEntwicklung.html">Hp-Signale</a>
+    <a href="InEntwicklung.html">Ks-Signale</a>
+    <a href="InEntwicklung.html">Hl-Signale</a>
+    <a href="InEntwicklung.html">Sv-Signale</a>
+    <a href="InEntwicklung.html">Vr-Signale</a>
+    <a href="InEntwicklung.html">Zs-Signale</a>
+    <a href="InEntwicklung.html">Ts-Signale</a>
+    <a href="InEntwicklung.html">Lf-Signale</a>
+    <a href="InEntwicklung.html">Sh-Signale</a>
+    <a href="InEntwicklung.html">Ra-Signale</a>
+    <a href="InEntwicklung.html">Wn-Signale</a>
+    <a href="InEntwicklung.html">Zp-Signale</a>
+    <a href="InEntwicklung.html">El-Signale</a>
+    <a href="InEntwicklung.html">Zg-Signale</a>
+    <a href="InEntwicklung.html">Fz-Signale</a>
+    <a href="InEntwicklung.html">Ro-Signale</a>
+    <a href="InEntwicklung.html">Ne-Signale</a>
+    <a href="InEntwicklung.html">Bü-Signale</a>
+    <a href="InEntwicklung.html">Orientierungszeichen</a>
+    <a href="InEntwicklung.html">Hebelgewichte</a>
+</nav>
+
+<main>
+  <section>
+    <img src="Signalbild.png" alt="">
+    <h1>Signalbuch-Online</h1>
+  </section>
+
+  <section id="signale">
+    <h2>Signale</h2>
+    <ul>
+      <li data-g="hp"><a href="InEntwicklung.html"><img src="Hv.png" alt=""><h3>Hp-Signale</h3></a></li>
+      <li data-g="ks"><a href="InEntwicklung.html"><img src="Ks.png" alt=""><h3>Ks-Signale</h3></a></li>
+      <li data-g="hl"><a href="InEntwicklung.html"><img src="Hl.png" alt=""><h3>Hl-Signale</h3></a></li>
+      <li data-g="sv"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(111,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(111,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(111,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(111,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(111,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(111,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Sv-Signale</h3></a></li>
+      <li data-g="vr"><a href="InEntwicklung.html"><img src="VrB2.png" alt=""><h3>Vr-Signale</h3></a></li>
+      <li data-g="zs"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(185,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(185,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(185,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(185,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(185,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(185,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Zs-Signale</h3></a></li>
+      <li data-g="ts"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(222,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(222,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(222,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(222,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(222,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(222,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Ts-Signale</h3></a></li>
+      <li data-g="lf"><a href="InEntwicklung.html"><img src="Lf.jpg" alt=""><h3>Lf-Signale</h3></a></li>
+      <li data-g="sh"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(296,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(296,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(296,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(296,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(296,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(296,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Sh-Signale</h3></a></li>
+      <li data-g="ra"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(333,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(333,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(333,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(333,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(333,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(333,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Ra-Signale</h3></a></li>
+      <li data-g="wn"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(10,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(10,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(10,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(10,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(10,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(10,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Wn-Signale</h3></a></li>
+      <li data-g="zp"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(47,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(47,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(47,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(47,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(47,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(47,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Zp-Signale</h3></a></li>
+      <li data-g="el"><a href="InEntwicklung.html"><img src="El.png" alt=""><h3>El-Signale</h3></a></li>
+      <li data-g="zg"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(121,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(121,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(121,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(121,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(121,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(121,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Zg-Signale</h3></a></li>
+      <li data-g="fz"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(158,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(158,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(158,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(158,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(158,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(158,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Fz-Signale</h3></a></li>
+      <li data-g="ro"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(195,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(195,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(195,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(195,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(195,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(195,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Ro-Signale</h3></a></li>
+      <li data-g="ne"><a href="InEntwicklung.html"><img src="Ne.png" alt=""><h3>Ne-Signale</h3></a></li>
+      <li data-g="bue"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(269,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(269,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(269,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(269,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(269,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(269,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Bü-Signale</h3></a></li>
+      <li data-g="orientierung"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(306,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(306,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(306,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(306,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(306,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(306,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Orientierungszeichen</h3></a></li>
+      <li data-g="hebel"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(343,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(343,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(343,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(343,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(343,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(343,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Hebelgewichte</h3></a></li>
+    </ul>
+  </section>
+
+  <section id="grundlagen">
+    <h2>Grundlagen</h2>
+    <p>Auch wenn nur die Ril 301 offiziel als Signalbuch gilt, sind auch die Ril 408, welche Vorschriften für den Triebfahrzeugführer (und Fahrdiensleiter) enthält und die Ril 819, welche (unter anderem) Vorschriften für das aufstellen von Signalen enthält wichtig für das Verstädnis. Unabhängig davon befinden sich hier noch weitere Grundlagen Themen die wichtig sind, um die Signale zu verstehen.</p>
+    <ul>
+      <li data-g="grundlagen"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(10,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(10,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(10,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(10,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(10,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(10,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Blockstrecken, Fahrstraßen und Signalabhängigkeit</h3></a> <span>(für Haupt und Vorsignale)</span></li>
+      <li data-g="grundlagen"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(47,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(47,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(47,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(47,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(47,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(47,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Anschließender Weichenbereich</h3></a> <span>(für Hp2,Zs3 und Zs10)</span></li>
+      <li data-g="grundlagen"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(84,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(84,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(84,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(84,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(84,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(84,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Geschobene Rangierfahrt</h3></a> <span>(für Ra1 bis 5)</span></li>
+      <li data-g="grundlagen"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(121,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(121,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(121,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(121,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(121,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(121,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Grundlagen Rangieren</h3></a> <span>(für Ra6 bis 13 und Wn Signale)</span></li>
+	  <li data-g="grundlagen"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(121,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(121,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(121,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(121,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(121,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(121,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Arten von Bahnübergängen</h3></a> <span>(für Bü-Signale)</span></li>
+    </ul>
+  </section>
+
+  <section id="sonstige">
+    <h2>Sonstige Signalsysteme</h2>
+    <ul>
+      <li data-g="ezmg"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(20,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(20,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(20,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(20,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(20,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(20,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>EZMG-Signale</h3></a></li>
+      <li data-g="sk"><a href="InEntwicklung.html"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(57,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(57,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(57,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(57,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(57,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(57,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt=""><h3>Sk-Signale</h3></a></li>
+    </ul>
+  </section>
+
+  <section id="hinweis">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='hsl(150,45%25,60%25)'/%3E%3Cstop offset='1' stop-color='hsl(150,35%25,88%25)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='url(%23g)'/%3E%3Crect y='238' width='400' height='62' fill='hsl(150,20%25,20%25)'/%3E%3Crect x='252' y='80' width='8' height='160' fill='hsl(150,15%25,12%25)'/%3E%3Crect x='234' y='60' width='44' height='82' rx='6' fill='hsl(150,15%25,12%25)'/%3E%3Ccircle cx='256' cy='85' r='11' fill='%23d7263d'/%3E%3Ccircle cx='256' cy='118' r='11' fill='%231fa971'/%3E%3Cpath d='M0 238 L400 214' stroke='hsl(150,10%25,60%25)' stroke-width='3'/%3E%3C/svg%3E" alt="">
+    <h2>Kein offizielles Signalbuch</h2>
+    <p>Die Texte entsprechen dem Signalbuch, Fehler sind dennoch nicht zu 100 % ausgeschlossen.</p>
+    <a href="InEntwicklung.html">Allgemeines</a>
+  </section>
+</main>
+</body>
+</html>

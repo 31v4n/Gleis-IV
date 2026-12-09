@@ -137,10 +137,15 @@ body > svg:last-of-type { position: fixed; left: 0; bottom: calc(22px + env(safe
 <figure>
   <svg viewBox="0 0 100 200" aria-hidden="true">
     <rect x="45" y="150" width="10" height="50" fill="#0a1218"/>
-    <rect x="22" y="8" width="56" height="142" rx="12" fill="#0a1218"/>
-    <circle cx="50" cy="45" r="15"/>
-    <circle cx="50" cy="80" r="15"/>
-    <circle cx="50" cy="115" r="15"/>
+    <!-- Gehäuse leicht verbreitert für zwei Lampen nebeneinander -->
+    <rect x="12" y="8" width="76" height="142" rx="12" fill="#0a1218"/>
+    
+    <!-- 1. Kreis: Oben in der Mitte (Rot) -->
+    <circle cx="50" cy="48" r="14"/>
+    <!-- 2. Kreis: Unten rechts (Gelb) -->
+    <circle cx="68" cy="105" r="14"/>
+    <!-- 3. Kreis: Unten links (Grün) -->
+    <circle cx="32" cy="105" r="14"/>
   </svg>
 </figure>
 <h1>Website in Entwicklung</h1>

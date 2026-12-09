@@ -52,7 +52,7 @@ body { margin: 0; background: var(--g-bg); color: var(--ink); font: 400 1.0625re
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #3b8f9c transparent; } }
 
 /* Navigation links */
-nav { position: fixed; inset: 0 auto 0 0; width: var(--nav); display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding: calc(1rem + env(safe-area-inset-top, 0px)) 0 calc(1rem + env(safe-area-inset-bottom, 0px)); /* background: radial-gradient(120% 35% at 0 100%, rgb(31 169 113 / .22), transparent), radial-gradient(100% 30% at 100% 0, rgb(31 95 191 / .28), transparent), linear-gradient(175deg, #10222f, #0b141c 60%);*/ z-index: 5; }
+nav { position: fixed; inset: 0 auto 0 0; width: var(--nav); display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding: calc(1rem + env(safe-area-inset-top, 0px)) 0 calc(1rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(160deg, #040811 0%, #09172c 60%, #102a4c 100%); /* AAA background: radial-gradient(120% 35% at 0 100%, rgb(31 169 113 / .22), transparent), radial-gradient(100% 30% at 100% 0, rgb(31 95 191 / .28), transparent), linear-gradient(175deg, #10222f, #0b141c 60%);*/ z-index: 5; }
 nav a { position: relative; padding: .5rem 1rem .5rem 1.4rem; color: #9fb2c0; text-decoration: none; font-weight: 500; font-size: .95rem; transition: color .25s, padding .25s; }
 nav a::before { content: ""; position: absolute; left: 0; top: 50%; width: 0; height: 2px; background: linear-gradient(90deg, var(--gruen), var(--gelb)); transition: width .25s; }
 nav a:hover, nav a:focus-visible { padding-left: 2.1rem; color: #fff; }

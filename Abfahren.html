@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rattenschwanz-Flussdiagramm – Zugabfahrt (BRW)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: #070b14;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    /* Dezente Scrollbar nur wenn vertikales Scrollen nötig ist */
+    body::-webkit-scrollbar {
+      width: 8px;
+    }
+    body::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    body::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+
+    /* Full-Width Querformat-Container (skaliert auf 100vw, Höhe proportional -> vertikales Scrollen bei flachen Screens) */
+    #viewport {
+      position: relative;
+      width: 100vw;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 92%, #111c33 0%, #070b14 78%);
+    }
+
+    /* Referenzbühne: 1920px breit, 1280px hoch für großzügige, maximale Typografie über 4 Ebenen */
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1280px;
+      transform-origin: top left;
+    }
+
+    /* SVG-Layer für Verbindungspfeile */
+    #connections {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1280px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .edge-path {
+      fill: none;
+      stroke: #1e293b;
+      stroke-width: 4;
+      stroke-linecap: round;
+      transition: stroke 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  stroke-width 0.45s ease,
+                  filter 0.45s ease,
+                  opacity 0.45s ease;
+      opacity: 0.38;
+    }
+
+    .edge-path.active {
+      stroke-width: 6.5;
+      opacity: 1;
+    }
+
+    /* Diagramm-Boxen (keine weiteren Boxen, Header oder Footer im Dokument) */
+    .node-box {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 18px;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.4s ease,
+                  border-color 0.4s ease,
+                  box-shadow 0.4s ease,
+                  color 0.4s ease;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .node-box:hover {
+      transform: translate(-50%, -50%) scale(1.035);
+      z-index: 25;
+    }
+
+    .node-box:active {
+      transform: translate(-50%, -50%) scale(0.98);
+    }
+
+    /* Verdeckter Zustand: Kyrillische Schlüsselwörter für den Veranstalter */
+    .node-box.hidden-node {
+      background: rgba(13, 20, 36, 0.9);
+      border: 3px dashed rgba(100, 116, 139, 0.42);
+      color: rgba(148, 163, 184, 0.44);
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .node-box.hidden-node:hover {
+      border-color: rgba(148, 163, 184, 0.8);
+      color: rgba(226, 232, 240, 0.85);
+      background: rgba(23, 34, 58, 0.95);
+    }
+
+    /* Aufgedeckter Zustand: Deutscher Klartext maximal groß & kontrastreich */
+    .node-box.revealed-node {
+      color: #ffffff;
+      font-weight: 900;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      animation: popReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Wurzelknoten unten (Ebene 0: ZUG KANN ABFAHREN) */
+    .node-box.root-node {
+      background: linear-gradient(135deg, #047857 0%, #10b981 100%);
+      border: 4.5px solid #6ee7b7;
+      color: #ffffff;
+      font-weight: 900;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 50px rgba(16, 185, 129, 0.48),
+                  0 18px 40px rgba(0, 0, 0, 0.7);
+    }
+
+    @keyframes popReveal {
+      0% {
+        transform: translate(-50%, -50%) scale(0.91);
+      }
+      60% {
+        transform: translate(-50%, -50%) scale(1.045);
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+
+    .node-text {
+      display: block;
+      width: 100%;
+      word-break: break-word;
+      hyphens: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <svg id="connections" viewBox="0 0 1920 1280" preserveAspectRatio="none">
+        <defs id="svg-defs"></defs>
+        <g id="edges-group"></g>
+      </svg>
+      <div id="nodes-group"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Farbpalette pro Funktionsgruppe (Farbe unten -> Farbe oben für Knoten mit eigenem Rattenschwanz)
+     * - bremse:     Blau (#38bdf8)
+     * - tuerueb:    Türkis/Cyan (#2dd4bf)
+     * - abfahrb:    Smaragdgrün (#34d399) -> verläuft nach oben zu Gold/Bernstein (#fbbf24) für ZUG VORBEREITET & Cyan-Indigo (#60a5fa) für AUßENTÜREN
+     * - auftrag:    Orange/Bernstein (#fb923c)
+     * - fdl:        Violett/Magenta (#c084fc)
+     */
+    const COLOR_STYLES = {
+      // Einfarbige Familien
+      bremse: {
+        arrowColor: '#38bdf8',
+        border: '#38bdf8',
+        bg: 'linear-gradient(180deg, #0c4a6e 0%, #082f49 100%)',
+        glow: 'rgba(56, 189, 248, 0.35)'
+      },
+      tuerueb: {
+        arrowColor: '#2dd4bf',
+        border: '#2dd4bf',
+        bg: 'linear-gradient(180deg, #115e59 0%, #042f2e 100%)',
+        glow: 'rgba(45, 212, 191, 0.35)'
+      },
+      abfahrb: {
+        arrowColor: '#34d399',
+        border: '#34d399',
+        bg: 'linear-gradient(180deg, #065f46 0%, #022c22 100%)',
+        glow: 'rgba(52, 211, 153, 0.38)'
+      },
+      fdl: {
+        arrowColor: '#c084fc',
+        border: '#c084fc',
+        bg: 'linear-gradient(180deg, #581c87 0%, #2e1065 100%)',
+        glow: 'rgba(192, 132, 252, 0.36)'
+      },
+
+      // Abfahrauftrag Zp 9: vereint Smaragdgrün (Abfahrbereitschaft) & Violett (FDL) in Bernstein/Orange
+      auftrag_grad: {
+        arrowColor: '#fb923c',
+        border: '#fb923c',
+        bg: 'linear-gradient(180deg, #9a3412 0%, #581c87 55%, #065f46 100%)',
+        glow: 'rgba(251, 146, 60, 0.42)'
+      },
+
+      // Verzweigung 1: ZUG VORBEREITET (unten Smaragdgrün von Abfahrbereitschaft -> oben Gold/Gelb für eigenen Rattenschwanz)
+      vorbereitet_grad: {
+        arrowColor: '#34d399',
+        border: '#fbbf24',
+        bg: 'linear-gradient(0deg, #065f46 0%, #78350f 55%, #b45309 100%)',
+        glow: 'rgba(251, 191, 36, 0.4)'
+      },
+      vorbereitet_tail: {
+        arrowColor: '#fbbf24',
+        border: '#fbbf24',
+        bg: 'linear-gradient(180deg, #92400e 0%, #451a03 100%)',
+        glow: 'rgba(251, 191, 36, 0.34)'
+      },
+
+      // Verzweigung 2: AUßENTÜREN GESCHLOSSEN (unten Smaragdgrün von Abfahrbereitschaft -> oben Rose/Pink für eigenen Rattenschwanz)
+      tueren_grad: {
+        arrowColor: '#34d399',
+        border: '#f472b6',
+        bg: 'linear-gradient(0deg, #065f46 0%, #831843 55%, #be185d 100%)',
+        glow: 'rgba(244, 114, 182, 0.4)'
+      },
+      tueren_tail: {
+        arrowColor: '#f472b6',
+        border: '#f472b6',
+        bg: 'linear-gradient(180deg, #9d174d 0%, #500724 100%)',
+        glow: 'rgba(244, 114, 182, 0.34)'
+      }
+    };
+
+    /**
+     * Knoten-Definitionen (1920x1280 Bühne, Aufbau von unten nach oben)
+     * Jede Verbindung (edge) definiert: { to: 'zielId', style: 'farbKey', curveBias?: number }
+     */
+    const NODES = [
+      // ================= EBENE 0: BASIS UNTEN =================
+      {
+        id: 'root',
+        level: 0,
+        x: 960,
+        y: 1185,
+        w: 680,
+        h: 118,
+        fontSize: 48,
+        de: 'ZUG KANN ABFAHREN',
+        ky: 'ЦУГ КАНН АБФАРЕН',
+        revealed: true,
+        style: 'abfahrb',
+        edges: []
+      },
+
+      // ================= EBENE 1: DIREKTE BEDINGUNGEN & ABFAHRAUFTRAG =================
+      {
+        id: 'l1_bremse',
+        level: 1,
+        x: 195,
+        y: 945,
+        w: 310,
+        h: 124,
+        fontSize: 30,
+        de: 'BREMSE IN ORDNUNG',
+        ky: 'БРЕМЗЕ ИН ОРДНУНГ',
+        revealed: false,
+        style: 'bremse',
+        edges: [{ to: 'root', style: 'bremse' }]
+      },
+      {
+        id: 'l1_tuerueb',
+        level: 1,
+        x: 545,
+        y: 945,
+        w: 335,
+        h: 124,
+        fontSize: 25,
+        de: 'ÜBERWACHUNGSEINRICHTUNG: TÜREN GESCHLOSSEN',
+        ky: 'ТЮРЮБЕРВАХУНГ',
+        revealed: false,
+        style: 'tuerueb',
+        edges: [{ to: 'root', style: 'tuerueb' }]
+      },
+      {
+        id: 'l1_abfahrbereit',
+        level: 1,
+        x: 960,
+        y: 945,
+        w: 410,
+        h: 128,
+        fontSize: 29,
+        de: 'ABFAHRBEREITSCHAFT HERGESTELLT',
+        ky: 'АБФАРБEРАЙТШАФТ ХЕРГЕШТЕЛЛЬТ',
+        revealed: false,
+        style: 'abfahrb',
+        // Führt direkt zu "ZUG KANN ABFAHREN" UND als Voraussetzung nach rechts/oben zu "ABFAHRAUFTRAG ZP 9"
+        edges: [
+          { to: 'root', style: 'abfahrb' },
+          { to: 'l1_auftrag', style: 'abfahrb', sideToSide: true }
+        ]
+      },
+      {
+        id: 'l1_auftrag',
+        level: 1,
+        x: 1385,
+        y: 895,
+        w: 325,
+        h: 124,
+        fontSize: 31,
+        de: 'ABFAHRAUFTRAG ZP 9',
+        ky: 'АБФАРАУФТРАГ ЦП 9',
+        revealed: false,
+        style: 'auftrag_grad',
+        edges: [{ to: 'root', style: 'auftrag_grad' }]
+      },
+      {
+        id: 'l1_fdl',
+        level: 1,
+        x: 1735,
+        y: 945,
+        w: 325,
+        h: 128,
+        fontSize: 25,
+        de: 'ZUSTIMMUNG FDL / FAHRERLAUBNIS ZUGLEITER',
+        ky: 'ЦУШТИММУНГ ФДЛ / ЦУГЛАЙТЕР',
+        revealed: false,
+        style: 'fdl',
+        // Führt als Voraussetzung zu "ABFAHRAUFTRAG ZP 9"
+        edges: [{ to: 'l1_auftrag', style: 'fdl', sideToSide: true }]
+      },
+
+      // ================= EBENE 2: RATTENSCHWANZ VON "ABFAHRBEREITSCHAFT HERGESTELLT" (BRW.5332) =================
+      {
+        id: 'l2_vorbereitet',
+        level: 2,
+        x: 330,
+        y: 660,
+        w: 350,
+        h: 126,
+        fontSize: 30,
+        de: 'ZUG VORBEREITET',
+        ky: 'ЦУГ ФОРБЕРАЙТЕТ',
+        revealed: false,
+        style: 'vorbereitet_grad',
+        edges: [{ to: 'l1_abfahrbereit', style: 'vorbereitet_grad' }]
+      },
+      {
+        id: 'l2_ladearbeiten',
+        level: 2,
+        x: 705,
+        y: 660,
+        w: 330,
+        h: 126,
+        fontSize: 27,
+        de: 'LADEARBEITEN EINGESTELLT',
+        ky: 'ЛАДЕАРБАЙТЕН АЙНГЕШТЕЛЛЬТ',
+        revealed: false,
+        style: 'abfahrb',
+        edges: [{ to: 'l1_abfahrbereit', style: 'abfahrb' }]
+      },
+      {
+        id: 'l2_zusatz',
+        level: 2,
+        x: 1055,
+        y: 660,
+        w: 325,
+        h: 126,
+        fontSize: 23,
+        de: 'ZUSATZBEDINGUNGEN ERFÜLLT (Z. B. WIRBELSTROMBREMSE)',
+        ky: 'ЦУЗАТЦБЕДИНГУНГЕН',
+        revealed: false,
+        style: 'abfahrb',
+        edges: [{ to: 'l1_abfahrbereit', style: 'abfahrb' }]
+      },
+      {
+        id: 'l2_meldung',
+        level: 2,
+        x: 1400,
+        y: 660,
+        w: 320,
+        h: 126,
+        fontSize: 26,
+        de: 'MELDUNG AN ÖRTLICHE AUFSICHT',
+        ky: 'МЕЛЬДУНГ АУФЗИХТ',
+        revealed: false,
+        style: 'abfahrb',
+        edges: [{ to: 'l1_abfahrbereit', style: 'abfahrb' }]
+      },
+      {
+        id: 'l2_aussentueren',
+        level: 2,
+        x: 1745,
+        y: 660,
+        w: 320,
+        h: 126,
+        fontSize: 28,
+        de: 'AUßENTÜREN GESCHLOSSEN',
+        ky: 'АУСЕНТЮРЕН ГЕШЛОССЕН',
+        revealed: false,
+        style: 'tueren_grad',
+        edges: [{ to: 'l1_abfahrbereit', style: 'tueren_grad' }]
+      },
+
+      // ================= EBENE 3 & 4: ZWEIG "ZUG VORBEREITET" (BRW.4321 – 9 PUNKTE) =================
+      // Untere Reihe (Ebene 3 links)
+      {
+        id: 'l3_kuppeln',
+        level: 3,
+        x: 155,
+        y: 410,
+        w: 255,
+        h: 124,
+        fontSize: 21,
+        de: 'FAHRZEUGE ORDNUNGSGEMÄß GEKUPPELT',
+        ky: 'ФАРЦОЙГЕ ГЕКУППЕЛЬТ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l3_wagentechnik',
+        level: 3,
+        x: 425,
+        y: 410,
+        w: 255,
+        h: 124,
+        fontSize: 21,
+        de: 'WAGENTECHNISCHE BEHANDLUNG AUSGEFÜHRT',
+        ky: 'ВАГЕНТЕХНИШЕ БЕХАНДЛУНГ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l3_bremsprobe',
+        level: 3,
+        x: 695,
+        y: 410,
+        w: 255,
+        h: 124,
+        fontSize: 23,
+        de: 'BREMSPROBE AUSGEFÜHRT',
+        ky: 'БРЕМСПРОБЕ АУСГЕФЮРТ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l3_notbrems',
+        level: 3,
+        x: 965,
+        y: 410,
+        w: 255,
+        h: 124,
+        fontSize: 20,
+        de: 'NOTBREMSÜBERBRÜCKUNG & SPRECHVERBINDUNG GEPRÜFT',
+        ky: 'НОТБРЕМСЮБЕРБРЮККУНГ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+
+      // Obere Reihe (Ebene 4 links)
+      {
+        id: 'l4_bremszettel',
+        level: 4,
+        x: 135,
+        y: 155,
+        w: 225,
+        h: 148,
+        fontSize: 20,
+        de: 'BREMSZETTEL ERSTELLT & AUF SPITZENFAHRZEUG',
+        ky: 'БРЕМЗЦЕТТЕЛЬ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l4_zugsignale',
+        level: 4,
+        x: 375,
+        y: 155,
+        w: 220,
+        h: 148,
+        fontSize: 22,
+        de: 'ZUGSIGNALE ANGEBRACHT',
+        ky: 'ЦУГЗИГНАЛЕ АНГЕБРАХТ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l4_festlegemittel',
+        level: 4,
+        x: 610,
+        y: 155,
+        w: 225,
+        h: 148,
+        fontSize: 19,
+        de: 'FESTLEGEMITTEL ENTFERNT & FESTSTELLBREMSEN GELÖST',
+        ky: 'ФЕСТЛЕГЕМИТТЕЛЬ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l4_tuersteuerung',
+        level: 4,
+        x: 850,
+        y: 155,
+        w: 225,
+        h: 148,
+        fontSize: 20,
+        de: 'TÜRSTEUERUNG / -SCHLIEßEINRICHTUNG GEPRÜFT',
+        ky: 'ТЮРШТОЙЕРУНГ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+      {
+        id: 'l4_gefahrgut',
+        level: 4,
+        x: 1090,
+        y: 155,
+        w: 225,
+        h: 148,
+        fontSize: 18,
+        de: 'GEFÄHRGUT- / ABFALLPAPIERE & AUßERGEW. SENDUNGEN GEPRÜFT',
+        ky: 'ГЕФЭРГУТ & ПАПИРЕ',
+        revealed: false,
+        style: 'vorbereitet_tail',
+        edges: [{ to: 'l2_vorbereitet', style: 'vorbereitet_tail' }]
+      },
+
+      // ================= EBENE 3 & 4: ZWEIG "AUßENTÜREN GESCHLOSSEN" (BRW.5332A01 – 4 PUNKTE) =================
+      {
+        id: 'l3_reisende',
+        level: 3,
+        x: 1455,
+        y: 410,
+        w: 270,
+        h: 124,
+        fontSize: 22,
+        de: 'REISENDE AUS- UND EINGESTIEGEN',
+        ky: 'РАЙЗЕНДЕ АУС- УНД АЙНГЕШТИГЕН',
+        revealed: false,
+        style: 'tueren_tail',
+        edges: [{ to: 'l2_aussentueren', style: 'tueren_tail' }]
+      },
+      {
+        id: 'l3_achtungspfiff',
+        level: 3,
+        x: 1755,
+        y: 410,
+        w: 275,
+        h: 124,
+        fontSize: 21,
+        de: 'ACHTUNGSPFIFF / LAUTSPRECHERANSAGE',
+        ky: 'АХТУНГСПФИФФ',
+        revealed: false,
+        style: 'tueren_tail',
+        edges: [{ to: 'l2_aussentueren', style: 'tueren_tail' }]
+      },
+      {
+        id: 'l4_eingeklemmt',
+        level: 4,
+        x: 1455,
+        y: 155,
+        w: 270,
+        h: 148,
+        fontSize: 19,
+        de: 'PRÜFUNG: KEINE PERSONEN / GEGENSTÄNDE EINGEKLEMMT',
+        ky: 'КАЙНЕ ПЕРЗОНЕН АЙНГЕКЛЕММТ',
+        revealed: false,
+        style: 'tueren_tail',
+        edges: [{ to: 'l2_aussentueren', style: 'tueren_tail' }]
+      },
+      {
+        id: 'l4_fertigmeldung',
+        level: 4,
+        x: 1755,
+        y: 155,
+        w: 275,
+        h: 148,
+        fontSize: 20,
+        de: 'FERTIGMELDUNG ZUGSCHAFFNER AN ZUGFÜHRER',
+        ky: 'ФЕРТИГМЕЛЬДУНГ ЦУГШАФФНЕР',
+        revealed: false,
+        style: 'tueren_tail',
+        edges: [{ to: 'l2_aussentueren', style: 'tueren_tail' }]
+      }
+    ];
+
+    const viewport = document.getElementById('viewport');
+    const stage = document.getElementById('stage');
+    const nodesGroup = document.getElementById('nodes-group');
+    const edgesGroup = document.getElementById('edges-group');
+    const svgDefs = document.getElementById('svg-defs');
+    const nodeMap = new Map(NODES.map(n => [n.id, n]));
+
+    let currentScale = 1;
+
+    /**
+     * Passt die 1920px breite Querformat-Bühne auf 100vw an.
+     * Falls der Bildschirm niedriger als die proportionale Höhe ist, wird vertikales Scrolling aktiv.
+     */
+    function fitStage() {
+      const vw = window.innerWidth;
+      currentScale = vw / 1920;
+      const scaledHeight = 1280 * currentScale;
+
+      stage.style.transform = `scale(${currentScale})`;
+      viewport.style.width = `${vw}px`;
+      viewport.style.height = `${Math.max(window.innerHeight, scaledHeight)}px`;
+    }
+
+    window.addEventListener('resize', fitStage);
+    fitStage();
+
+    /**
+     * Erzeugt für jede Farbfamilie die passenden SVG-Pfeilspitzen
+     */
+    function buildSvgMarkers() {
+      svgDefs.innerHTML = '';
+
+      // Standard-Marker für verdeckte Kanten
+      const dimMarker = createMarker('arrow-dim', '#334155');
+      svgDefs.appendChild(dimMarker);
+
+      // Farbige Marker pro Style
+      Object.entries(COLOR_STYLES).forEach(([key, cfg]) => {
+        svgDefs.appendChild(createMarker(`arrow-${key}`, cfg.arrowColor));
+      });
+    }
+
+    function createMarker(id, color) {
+      const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+      marker.setAttribute('id', id);
+      marker.setAttribute('viewBox', '0 0 12 12');
+      marker.setAttribute('refX', '9');
+      marker.setAttribute('refY', '6');
+      marker.setAttribute('markerWidth', '6.5');
+      marker.setAttribute('markerHeight', '6.5');
+      marker.setAttribute('orient', 'auto');
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M 1 1 L 11 6 L 1 11 z');
+      path.setAttribute('fill', color);
+      marker.appendChild(path);
+      return marker;
+    }
+
+    /**
+     * Berechnet glatte Bezier-Pfade zwischen Knoten (vertikal nach unten oder seitlich-schräg zu Abfahrauftrag Zp 9)
+     */
+    function buildEdgePath(source, target, edgeCfg) {
+      if (edgeCfg.sideToSide) {
+        const goingRight = target.x > source.x;
+        const startX = goingRight ? source.x + source.w / 2 : source.x - source.w / 2;
+        const startY = source.y - 12;
+        const endX = goingRight ? target.x - target.w / 2 - 7 : target.x + target.w / 2 + 7;
+        const endY = target.y + 8;
+        const midX = (startX + endX) / 2;
+        return `M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}`;
+      }
+
+      const startX = source.x;
+      const startY = source.y + source.h / 2;
+      const endX = target.x;
+      const endY = target.y - target.h / 2 - 7;
+
+      const deltaY = endY - startY;
+      const cp1Y = startY + deltaY * 0.48;
+      const cp2Y = endY - deltaY * 0.48;
+
+      return `M ${startX} ${startY} C ${startX} ${cp1Y}, ${endX} ${cp2Y}, ${endX} ${endY}`;
+    }
+
+    /**
+     * Initiales Aufbauen aller Kanten und Knoten
+     */
+    function renderDiagram() {
+      buildSvgMarkers();
+      edgesGroup.innerHTML = '';
+      nodesGroup.innerHTML = '';
+
+      // 1. Verbindungspfeile
+      NODES.forEach(node => {
+        if (!node.edges || node.edges.length === 0) return;
+
+        node.edges.forEach((edgeCfg, idx) => {
+          const targetNode = nodeMap.get(edgeCfg.to);
+          if (!targetNode) return;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('id', `edge-${node.id}-${idx}`);
+          path.setAttribute('d', buildEdgePath(node, targetNode, edgeCfg));
+          path.setAttribute('class', 'edge-path');
+          path.setAttribute('marker-end', 'url(#arrow-dim)');
+          edgesGroup.appendChild(path);
+        });
+      });
+
+      // 2. Knoten-Boxen
+      NODES.forEach(node => {
+        const el = document.createElement('div');
+        el.id = `node-${node.id}`;
+        el.dataset.id = node.id;
+
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+        el.style.width = `${node.w}px`;
+        el.style.height = `${node.h}px`;
+        el.style.fontSize = `${node.fontSize}px`;
+
+        const span = document.createElement('span');
+        span.className = 'node-text';
+        el.appendChild(span);
+
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleNode(node.id);
+        });
+
+        nodesGroup.appendChild(el);
+      });
+
+      updateVisualState();
+    }
+
+    /**
+     * Aktualisiert Farben, Farbverläufe, Texte und leuchtende Pfeile
+     */
+    function updateVisualState() {
+      NODES.forEach(node => {
+        const el = document.getElementById(`node-${node.id}`);
+        const span = el.querySelector('.node-text');
+
+        if (node.level === 0) {
+          el.className = 'node-box root-node';
+          span.textContent = node.de;
+          return;
+        }
+
+        const styleCfg = COLOR_STYLES[node.style] || COLOR_STYLES.abfahrb;
+
+        if (node.revealed) {
+          el.className = 'node-box revealed-node';
+          el.style.background = styleCfg.bg;
+          el.style.border = `3.5px solid ${styleCfg.border}`;
+          el.style.boxShadow = `0 0 30px ${styleCfg.glow}, 0 12px 28px rgba(0, 0, 0, 0.65)`;
+          span.textContent = node.de;
+        } else {
+          el.className = 'node-box hidden-node';
+          el.style.background = '';
+          el.style.border = '';
+          el.style.boxShadow = '';
+          span.textContent = node.ky;
+        }
+
+        // Zugehörige Pfeile aktualisieren
+        if (node.edges) {
+          node.edges.forEach((edgeCfg, idx) => {
+            const edgeEl = document.getElementById(`edge-${node.id}-${idx}`);
+            if (!edgeEl) return;
+
+            const edgeStyle = COLOR_STYLES[edgeCfg.style] || styleCfg;
+            if (node.revealed) {
+              edgeEl.setAttribute('class', 'edge-path active');
+              edgeEl.style.stroke = edgeStyle.arrowColor;
+              edgeEl.style.filter = `drop-shadow(0 0 8px ${edgeStyle.glow})`;
+              edgeEl.setAttribute('marker-end', `url(#arrow-${edgeCfg.style})`);
+            } else {
+              edgeEl.setAttribute('class', 'edge-path');
+              edgeEl.style.stroke = '';
+              edgeEl.style.filter = '';
+              edgeEl.setAttribute('marker-end', 'url(#arrow-dim)');
+            }
+          });
+        }
+      });
+    }
+
+    /**
+     * Scrollt bei Bedarf sanft vertikal zu einem frisch aufgedeckten Knoten,
+     * falls das Browserfenster nicht hoch genug für das gesamte Diagramm ist.
+     */
+    function scrollNodeIntoViewIfNeeded(node) {
+      if (!node) return;
+      const nodeTop = (node.y - node.h / 2) * currentScale;
+      const nodeBottom = (node.y + node.h / 2) * currentScale;
+      const viewTop = window.scrollY;
+      const viewBottom = viewTop + window.innerHeight;
+      const margin = 40;
+
+      if (nodeTop - margin < viewTop) {
+        window.scrollTo({
+          top: Math.max(0, nodeTop - margin),
+          behavior: 'smooth'
+        });
+      } else if (nodeBottom + margin > viewBottom) {
+        window.scrollTo({
+          top: nodeBottom + margin - window.innerHeight,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    /**
+     * Schaltet eine einzelne Box um (Klick auf kyrillische Box -> deckt deutschen Text auf)
+     */
+    function toggleNode(id) {
+      const node = nodeMap.get(id);
+      if (!node || node.level === 0) return;
+      node.revealed = !node.revealed;
+      updateVisualState();
+      if (node.revealed) {
+        scrollNodeIntoViewIfNeeded(node);
+      }
+    }
+
+    /**
+     * Deckt Schritt für Schritt von unten nach oben die nächste verdeckte Box auf
+     */
+    function revealNextStep() {
+      const nextNode = NODES.find(n => n.level > 0 && !n.revealed);
+      if (nextNode) {
+        nextNode.revealed = true;
+        updateVisualState();
+        scrollNodeIntoViewIfNeeded(nextNode);
+      }
+    }
+
+    /**
+     * Verdeckt den zuletzt aufgedeckten Schritt wieder
+     */
+    function hidePreviousStep() {
+      const revealedNodes = NODES.filter(n => n.level > 0 && n.revealed);
+      if (revealedNodes.length > 0) {
+        const last = revealedNodes[revealedNodes.length - 1];
+        last.revealed = false;
+        updateVisualState();
+        const prev = revealedNodes[revealedNodes.length - 2] || nodeMap.get('root');
+        scrollNodeIntoViewIfNeeded(prev);
+      }
+    }
+
+    /**
+     * Setzt das Diagramm zurück und scrollt wieder nach unten zur Basis ("ZUG KANN ABFAHREN")
+     */
+    function resetAll() {
+      NODES.forEach(n => {
+        if (n.level > 0) n.revealed = false;
+      });
+      updateVisualState();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    /**
+     * Deckt alle Boxen auf einmal auf
+     */
+    function revealAll() {
+      NODES.forEach(n => {
+        n.revealed = true;
+      });
+      updateVisualState();
+    }
+
+    // Tastatursteuerung
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowRight' || e.code === 'Enter') {
+        e.preventDefault();
+        revealNextStep();
+      } else if (e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'Backspace') {
+        e.preventDefault();
+        hidePreviousStep();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetAll();
+      } else if (e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        revealAll();
+      }
+    });
+
+    // Klick auf den Hintergrund deckt den nächsten Schritt auf
+    viewport.addEventListener('click', () => {
+      revealNextStep();
+    });
+
+    // Initiales Rendern und direkt nach unten zu "ZUG KANN ABFAHREN" scrollen
+    renderDiagram();
+    window.addEventListener('load', () => {
+      fitStage();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'auto' });
+    });
+  </script>
+</body>
+</html>
